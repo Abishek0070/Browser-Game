@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paper Rocket – Offline</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #020617;
+        --bg-elevated: #020817;
+        --fg: #e5e7eb;
+        --fg-soft: #9ca3af;
+        --accent: #38bdf8;
+        --accent-soft: rgba(56, 189, 248, 0.18);
+        --danger: #f97373;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+          "Segoe UI", sans-serif;
+        background: radial-gradient(circle at top, #0b1120 0, #020617 40%, #000 100%);
+        color: var(--fg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+      }
+
+      .shell {
+        width: min(640px, 100%);
+        background: radial-gradient(circle at top left, #020617, #020617) padding-box,
+          linear-gradient(135deg, rgba(56, 189, 248, 0.6), rgba(74, 222, 128, 0.4))
+            border-box;
+        border-radius: 1.5rem;
+        border: 1px solid transparent;
+        box-shadow:
+          0 28px 120px rgba(15, 23, 42, 1),
+          0 0 0 1px rgba(15, 23, 42, 0.9);
+        padding: 1.4rem 1.4rem 1.2rem;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .shell::before {
+        content: "";
+        position: absolute;
+        inset: -40%;
+        background:
+          radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.18), transparent 60%),
+          radial-gradient(circle at 100% 0%, rgba(74, 222, 128, 0.22), transparent 55%);
+        opacity: 0.9;
+        mix-blend-mode: screen;
+        pointer-events: none;
+      }
+
+      .shell-inner {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+        gap: 1rem;
+      }
+
+      @media (max-width: 700px) {
+        .shell-inner {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      header {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.4rem;
+      }
+
+      .title-block {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+      }
+
+      h1 {
+        font-size: 1.05rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      h1 span.logo {
+        width: 1.35rem;
+        height: 1.35rem;
+        border-radius: 999px;
+        background: radial-gradient(circle at 30% 20%, #e5e7eb, #9ca3af);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.9);
+        font-size: 0.8rem;
+      }
+
+      .subtitle {
+        font-size: 0.82rem;
+        color: var(--fg-soft);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        font-size: 0.78rem;
+        color: var(--fg-soft);
+        white-space: nowrap;
+      }
+
+      .status-dot {
+        width: 0.45rem;
+        height: 0.45rem;
+        border-radius: 999px;
+        background: var(--danger);
+        box-shadow: 0 0 10px rgba(248, 113, 113, 0.9);
+      }
+
+      .status-pill.online .status-dot {
+        background: #22c55e;
+        box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+      }
+
+      .status-pill strong {
+        color: var(--fg);
+        font-weight: 600;
+      }
+
+      .canvas-wrap {
+        background: radial-gradient(circle at top, #020617, #020617 55%, #020617 100%);
+        border-radius: 1rem;
+        border: 1px solid rgba(15, 23, 42, 0.9);
+        box-shadow:
+          inset 0 -1px 0 rgba(148, 163, 184, 0.25),
+          0 16px 50px rgba(15, 23, 42, 0.85);
+        padding: 0.9rem 0.9rem 0.8rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+      }
+
+      canvas {
+        width: 100%;
+        height: 180px;
+        border-radius: 0.8rem;
+        background: linear-gradient(to top, #000000 0, #0a0a1a 45%, #0f0f1f 100%);
+        image-rendering: pixelated;
+      }
+
+      .hud {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        font-size: 0.8rem;
+        color: #9ca3af;
+      }
+
+      .hud-left {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+      }
+
+      .hud-item {
+        padding: 0.25rem 0.7rem;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(31, 41, 55, 0.95);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+
+      .hud-item strong {
+        color: #e5e7eb;
+        font-weight: 600;
+      }
+
+      .hud-help {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+      }
+
+      .hud-key {
+        padding: 0.12rem 0.45rem;
+        border-radius: 0.4rem;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        background: radial-gradient(circle at top, rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.9));
+        font-size: 0.72rem;
+        color: #e5e7eb;
+        box-shadow: 0 2px 0 rgba(15, 23, 42, 1);
+      }
+
+      .side-panel {
+        border-radius: 1rem;
+        background: radial-gradient(circle at top, #020617, #020617);
+        border: 1px solid rgba(15, 23, 42, 0.9);
+        box-shadow:
+          inset 0 -1px 0 rgba(148, 163, 184, 0.2),
+          0 14px 45px rgba(15, 23, 42, 0.8);
+        padding: 0.9rem 0.95rem 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .side-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #e5e7eb;
+      }
+
+      .side-text {
+        font-size: 0.8rem;
+        color: var(--fg-soft);
+      }
+
+      ul.side-list {
+        margin: 0.1rem 0 0.3rem 1rem;
+        padding: 0;
+        font-size: 0.8rem;
+        color: #9ca3af;
+      }
+
+      ul.side-list li + li {
+        margin-top: 0.18rem;
+      }
+
+      .badge-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+
+      .badge {
+        font-size: 0.72rem;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        background: rgba(15, 23, 42, 0.92);
+        color: #cbd5f5;
+      }
+
+      footer {
+        grid-column: 1 / -1;
+        margin-top: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.76rem;
+        color: var(--fg-soft);
+        gap: 0.6rem;
+      }
+
+      .footer-left {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .dot-row {
+        display: inline-flex;
+        gap: 0.16rem;
+      }
+
+      .dot-row span {
+        width: 0.18rem;
+        height: 0.18rem;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.9);
+      }
+
+      .footer-right {
+        opacity: 0.95;
+      }
+
+      .footer-accent {
+        color: #e5e7eb;
+      }
+
+      .footer-accent strong {
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      /* Modal for online prompt */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        z-index: 50;
+      }
+
+      .modal-backdrop.visible {
+        display: flex;
+      }
+
+      .modal {
+        width: min(420px, 100%);
+        background: radial-gradient(circle at top, #020617, #020617);
+        border-radius: 1rem;
+        border: 1px solid rgba(55, 65, 81, 0.95);
+        box-shadow:
+          0 24px 80px rgba(15, 23, 42, 1),
+          0 0 0 1px rgba(15, 23, 42, 0.95);
+        padding: 1.2rem 1.25rem 1.05rem;
+        color: var(--fg);
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .modal-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .modal-pill {
+        font-size: 0.72rem;
+        padding: 0.18rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid rgba(56, 189, 248, 0.75);
+        background: rgba(15, 23, 42, 0.95);
+        color: #bae6fd;
+      }
+
+      .modal-body {
+        font-size: 0.85rem;
+        color: var(--fg-soft);
+        margin-bottom: 0.9rem;
+      }
+
+      .modal-dest {
+        margin-top: 0.5rem;
+        padding: 0.4rem 0.55rem;
+        border-radius: 0.4rem;
+        background: rgba(15, 23, 42, 0.96);
+        border: 1px solid rgba(31, 41, 55, 0.9);
+        font-size: 0.78rem;
+        word-break: break-all;
+        color: #d1d5db;
+      }
+
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+      }
+
+      button {
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .btn {
+        border-radius: 999px;
+        padding: 0.45rem 0.9rem;
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        background: rgba(15, 23, 42, 0.98);
+        color: #e5e7eb;
+        font-size: 0.8rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        transition: background 140ms ease, border-color 140ms ease, transform 80ms ease;
+      }
+
+      .btn:hover {
+        background: rgba(15, 23, 42, 1);
+        border-color: rgba(75, 85, 99, 1);
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .btn-primary {
+        background: radial-gradient(circle at top, #38bdf8, #0ea5e9);
+        color: #0b1120;
+        border-color: rgba(56, 189, 248, 0.8);
+        box-shadow:
+          0 0 0 1px rgba(8, 47, 73, 0.8),
+          0 12px 30px rgba(8, 47, 73, 0.95);
+      }
+
+      .btn-primary:hover {
+        background: radial-gradient(circle at top, #0ea5e9, #38bdf8);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="game-root" aria-label="Offline mini-game: Spaceship Run">
+      <div class="canvas-wrap">
+        <canvas
+          id="gameCanvas"
+          width="420"
+          height="180"
+          role="img"
+          aria-label="Side‑scrolling spaceship mini-game"
+        ></canvas>
+        <div class="hud">
+          <div class="hud-left">
+            <div class="hud-item">
+              <span>Score</span>
+              <strong id="scoreLabel">0</strong>
+            </div>
+            <div class="hud-item">
+              <span>Best</span>
+              <strong id="bestLabel">0</strong>
+            </div>
+          </div>
+          <div class="hud-help">
+            <span class="hud-key">↑</span>
+            <span class="hud-key">Space</span>
+            <span>Fly up · avoid towers</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="onlineModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="onlineModalTitle">
+      <div class="modal">
+        <div class="modal-header">
+          <div class="modal-title" id="onlineModalTitle">Signal restored</div>
+          <div class="modal-pill">You’re back online</div>
+        </div>
+        <div class="modal-body">
+          You were on your way to another page when the connection dropped.
+          What would you like to do now?
+          <div id="destInfo" class="modal-dest" hidden></div>
+        </div>
+        <div class="modal-actions">
+          <button id="continueBtn" class="btn" type="button">
+            Keep playing
+          </button>
+          <button id="goBtn" class="btn btn-primary" type="button">
+            Go to destination
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let lastTime = 0;
+        let gameSpeed = 75;
+        let gravity = 260;
+        let flapStrength = -200;
+        let wind = 0;
+
+        const glider = {
+          x: 80,
+          y: canvas.height / 2,
+          vy: 0,
+          width: 26,
+          height: 18,
+        };
+
+        const towers = [];
+        let towerTimer = 0;
+        const towerInterval = 1.6;
+
+        let score = 0;
+        let best = parseInt(localStorage.getItem("paperRocketBest") || "0", 10);
+        let gameOver = false;
+        let started = false;
+
+        const scoreLabel = document.getElementById("scoreLabel");
+        const bestLabel = document.getElementById("bestLabel");
+        bestLabel.textContent = String(best);
+
+        function resetGame() {
+          towers.splice(0, towers.length);
+          glider.y = canvas.height / 2;
+          glider.vy = 0;
+          score = 0;
+          gameSpeed = 75;
+          gravity = 260;
+          wind = 0;
+          towerTimer = 0;
+          lastTime = performance.now();
+          started = false;
+          gameOver = false;
+          scoreLabel.textContent = "0";
+        }
+
+        function flap() {
+          if (!started) {
+            started = true;
+          }
+          if (gameOver) {
+            resetGame();
+            return;
+          }
+          glider.vy = flapStrength;
+        }
+
+        function spawnTower() {
+          const gapSize = 98;
+          const margin = 22;
+          const center = margin + gapSize / 2 + Math.random() * (canvas.height - 2 * margin - gapSize);
+
+          towers.push({
+            x: canvas.width + 40,
+            width: 32,
+            gapCenter: center,
+            gapSize,
+            passed: false,
+          });
+        }
+
+        function update(delta) {
+          if (!started || gameOver) return;
+
+          const dt = delta / 1000;
+
+          glider.vy += gravity * dt;
+
+          // Soften movement: clamp velocity tightly and add only very gentle drift
+          glider.vy = Math.max(-220, Math.min(220, glider.vy));
+
+          glider.y += glider.vy * dt + wind * dt * 0.15;
+
+          wind = Math.sin(performance.now() / 1600) * 6;
+
+          // Slower difficulty ramp
+          gameSpeed = Math.min(gameSpeed + 1.2 * dt, 135);
+          gravity = Math.min(gravity + 1.0 * dt, 320);
+
+          for (let i = towers.length - 1; i >= 0; i--) {
+            const t = towers[i];
+            t.x -= gameSpeed * dt;
+            if (t.x + t.width < -40) {
+              towers.splice(i, 1);
+            }
+          }
+
+          towerTimer += dt;
+          if (towerTimer >= towerInterval) {
+            towerTimer = 0;
+            spawnTower();
+          }
+
+          for (const t of towers) {
+            const inX = glider.x + glider.width - 4 > t.x && glider.x + 4 < t.x + t.width;
+            const topBottomHit =
+              glider.y + 3 < t.gapCenter - t.gapSize / 2 ||
+              glider.y + glider.height - 3 > t.gapCenter + t.gapSize / 2;
+
+            if (inX && topBottomHit) {
+              gameOver = true;
+            }
+
+            if (!t.passed && t.x + t.width < glider.x) {
+              t.passed = true;
+              score++;
+              scoreLabel.textContent = String(score);
+              if (score > best) {
+                best = score;
+                bestLabel.textContent = String(best);
+                localStorage.setItem("paperRocketBest", String(best));
+              }
+            }
+          }
+
+          if (glider.y + glider.height > canvas.height - 4 || glider.y < 4) {
+            gameOver = true;
+          }
+        }
+
+        // Pre-generate star positions for a rich night‑sky background
+        const stars = [];
+        for (let i = 0; i < 120; i++) {
+          stars.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * (canvas.height - 50),
+            r: Math.random() * 1.5 + 0.4,
+            twinkle: Math.random() * Math.PI * 2,
+            brightness: Math.random() * 0.5 + 0.5,
+          });
+        }
+
+        // Pre-generate cloud positions
+        const clouds = [];
+        for (let i = 0; i < 12; i++) {
+          clouds.push({
+            x: Math.random() * (canvas.width + 100),
+            y: 40 + Math.random() * 40,
+            size: Math.random() * 15 + 10,
+            speed: Math.random() * 0.3 + 0.2,
+          });
+        }
+
+        function drawBackground() {
+          // Dark night sky gradient
+          const grd = ctx.createLinearGradient(0, 0, 0, canvas.height);
+          grd.addColorStop(0, "#000000");
+          grd.addColorStop(0.3, "#0a0a1a");
+          grd.addColorStop(0.6, "#0f0f1f");
+          grd.addColorStop(1, "#050510");
+          ctx.fillStyle = grd;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          const now = performance.now();
+
+          // Stars - more visible and twinkling
+          for (const s of stars) {
+            const twinkle = Math.abs(Math.sin(now / 800 + s.twinkle));
+            const alpha = (0.4 + twinkle * 0.6) * s.brightness;
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Add some bright stars with glow
+            if (s.brightness > 0.8) {
+              ctx.shadowBlur = 3;
+              ctx.shadowColor = "rgba(255, 255, 255, 0.8)";
+              ctx.fill();
+              ctx.shadowBlur = 0;
+            }
+          }
+
+          // Moon with glow
+          const moonX = canvas.width - 50;
+          const moonY = 28;
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = "rgba(255, 255, 255, 0.3)";
+          ctx.beginPath();
+          ctx.arc(moonX, moonY, 18, 0, Math.PI * 2);
+          ctx.fillStyle = "#f0f0f0";
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          
+          // Moon shadow
+          ctx.beginPath();
+          ctx.arc(moonX + 5, moonY - 3, 16, 0, Math.PI * 2);
+          ctx.fillStyle = "#0a0a1a";
+          ctx.fill();
+          
+          // Moon craters
+          ctx.fillStyle = "rgba(200, 200, 200, 0.3)";
+          ctx.beginPath();
+          ctx.arc(moonX - 4, moonY - 2, 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(moonX + 3, moonY + 4, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Animated clouds
+          for (const cloud of clouds) {
+            cloud.x -= cloud.speed;
+            if (cloud.x < -100) {
+              cloud.x = canvas.width + 50;
+              cloud.y = 40 + Math.random() * 40;
+            }
+            
+            const x = cloud.x;
+            const y = cloud.y;
+            const size = cloud.size;
+            
+            ctx.fillStyle = "rgba(30, 30, 50, 0.6)";
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.8, y, size * 0.9, 0, Math.PI * 2);
+            ctx.arc(x - size * 0.7, y, size * 0.85, 0, Math.PI * 2);
+            ctx.arc(x + size * 0.3, y - size * 0.3, size * 0.7, 0, Math.PI * 2);
+            ctx.arc(x - size * 0.2, y - size * 0.2, size * 0.75, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Dark ground strip
+          ctx.fillStyle = "rgba(5, 5, 10, 0.98)";
+          ctx.fillRect(0, canvas.height - 18, canvas.width, 18);
+
+          // Subtle runway lines
+          ctx.strokeStyle = "rgba(50, 50, 100, 0.5)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let x = -20; x < canvas.width + 40; x += 14) {
+            ctx.moveTo(x + ((now / 90) % 14), canvas.height - 16);
+            ctx.lineTo(x + 6 + ((now / 90) % 14), canvas.height - 8);
+          }
+          ctx.stroke();
+        }
+
+        function drawTowers() {
+          const now = performance.now();
+          for (const t of towers) {
+            const baseColor = "#020617";
+            const bodyColor = "#02091f";
+            const windowColor = "#1d4ed8";
+            const edgeColor = "#0b1120";
+
+            const topHeight = ~~(t.gapCenter - t.gapSize / 2);
+            const bottomY = ~~(t.gapCenter + t.gapSize / 2);
+            const bottomHeight = canvas.height - bottomY;
+
+            // Tower bodies
+            ctx.fillStyle = bodyColor;
+            ctx.fillRect(~~t.x, 0, t.width, topHeight);
+            ctx.fillRect(~~t.x, bottomY, t.width, bottomHeight);
+
+            // Edges
+            ctx.strokeStyle = edgeColor;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(~~t.x + 0.5, 0.5, t.width - 1, topHeight);
+            ctx.strokeRect(~~t.x + 0.5, bottomY + 0.5, t.width - 1, bottomHeight - 1);
+
+            // Windows
+            ctx.fillStyle = windowColor;
+            const windowSpacingY = 10;
+            const windowSpacingX = 8;
+            for (let y = 8; y < topHeight - 6; y += windowSpacingY) {
+              for (let x = 3; x < t.width - 4; x += windowSpacingX) {
+                if ((x + y) % 2 === 0) continue;
+                ctx.globalAlpha = 0.6;
+                ctx.fillRect(~~t.x + x, y, 3, 4);
+              }
+            }
+            for (let y = bottomY + 4; y < bottomY + bottomHeight - 6; y += windowSpacingY) {
+              for (let x = 3; x < t.width - 4; x += windowSpacingX) {
+                if ((x + y) % 2 === 0) continue;
+                ctx.globalAlpha = 0.6;
+                ctx.fillRect(~~t.x + x, y, 3, 4);
+              }
+            }
+            ctx.globalAlpha = 1;
+
+            // Gap ledges
+            ctx.fillStyle = "#020617";
+            ctx.fillRect(~~t.x, ~~(t.gapCenter - t.gapSize / 2), t.width, 4);
+            ctx.fillRect(
+              ~~t.x,
+              ~~(t.gapCenter + t.gapSize / 2) - 4,
+              t.width,
+              4
+            );
+
+            // Top beacon light
+            const beaconY = 4;
+            const pulse = 0.4 + 0.6 * Math.abs(Math.sin(now / 400));
+            ctx.beginPath();
+            ctx.arc(~~t.x + t.width / 2, beaconY, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(248, 250, 252, ${0.4 + pulse * 0.6})`;
+            ctx.fill();
+          }
+        }
+
+        function drawGlider() {
+          // Starfighter-style tilt, smooth and not too sharp
+          const tilt =
+            Math.max(-0.25, Math.min(0.25, (glider.vy / 260) * 0.9)) -
+            (wind / 180) * 0.2;
+          const cx = glider.x + glider.width / 2;
+          const cy = glider.y + glider.height / 2;
+          const now = performance.now();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(tilt);
+
+          // Fuselage (sleek body)
+          const bodyGrd = ctx.createLinearGradient(-10, -2, 12, 2);
+          bodyGrd.addColorStop(0, "#e5e7eb");
+          bodyGrd.addColorStop(0.4, "#cbd5f5");
+          bodyGrd.addColorStop(1, "#9ca3af");
+          ctx.fillStyle = bodyGrd;
+          ctx.beginPath();
+          ctx.moveTo(-10, 0);   // tail
+          ctx.lineTo(10, -2);   // top of nose
+          ctx.lineTo(10, 2);    // bottom of nose
+          ctx.closePath();
+          ctx.fill();
+
+          // Cockpit canopy
+          const canopyGrd = ctx.createLinearGradient(0, -5, 0, 1);
+          canopyGrd.addColorStop(0, "#60a5fa");
+          canopyGrd.addColorStop(1, "#1d4ed8");
+          ctx.fillStyle = canopyGrd;
+          ctx.beginPath();
+          ctx.ellipse(-1, -3, 4.5, 3.2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.9)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+
+          // Canopy highlight
+          ctx.beginPath();
+          ctx.ellipse(1, -4, 2, 1.2, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+          ctx.fill();
+
+          // Main wings
+          ctx.beginPath();
+          ctx.moveTo(-4, 1);
+          ctx.lineTo(-12, 6);
+          ctx.lineTo(-3, 4);
+          ctx.closePath();
+          const wingGrdLeft = ctx.createLinearGradient(-12, 6, -3, 1);
+          wingGrdLeft.addColorStop(0, "#4b5563");
+          wingGrdLeft.addColorStop(1, "#9ca3af");
+          ctx.fillStyle = wingGrdLeft;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(-4, 1);
+          ctx.lineTo(4, 1);
+          ctx.lineTo(12, 6);
+          ctx.lineTo(3, 4);
+          ctx.closePath();
+          const wingGrdRight = ctx.createLinearGradient(3, 1, 12, 6);
+          wingGrdRight.addColorStop(0, "#9ca3af");
+          wingGrdRight.addColorStop(1, "#4b5563");
+          ctx.fillStyle = wingGrdRight;
+          ctx.fill();
+
+          // Wing tips with light
+          const tipPulse = 0.4 + 0.4 * Math.abs(Math.sin(now / 300));
+          ctx.fillStyle = `rgba(96, 165, 250, ${tipPulse})`;
+          ctx.beginPath();
+          ctx.arc(-11.5, 6, 1.2, 0, Math.PI * 2);
+          ctx.arc(11.5, 6, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Tail fins
+          ctx.beginPath();
+          ctx.moveTo(-9, -1);
+          ctx.lineTo(-13, -5);
+          ctx.lineTo(-8, -2);
+          ctx.closePath();
+          ctx.fillStyle = "#6b7280";
+          ctx.fill();
+
+          // Engine glow / thrusters at the back
+          const thrustScale = glider.vy < 0 ? 1.1 : 0.6;
+          const thrustFlicker = Math.sin(now / 60) * 0.25 + 1;
+          const thrustLength = 6 * thrustScale * thrustFlicker;
+          ctx.beginPath();
+          ctx.moveTo(-10, -1.5);
+          ctx.lineTo(-10 - thrustLength, -0.5);
+          ctx.lineTo(-10, 0.5);
+          ctx.closePath();
+          const thrustGrd = ctx.createLinearGradient(
+            -10 - thrustLength,
+            0,
+            -10,
+            0
+          );
+          thrustGrd.addColorStop(0, "rgba(248, 250, 252, 0)");
+          thrustGrd.addColorStop(0.5, "rgba(248, 250, 252, 0.9)");
+          thrustGrd.addColorStop(1, "rgba(251, 191, 36, 0.9)");
+          ctx.fillStyle = thrustGrd;
+          ctx.fill();
+
+          ctx.restore();
+
+          // Shadow on ground
+          ctx.save();
+          ctx.globalAlpha = 0.25;
+          ctx.fillStyle = "#000000";
+          ctx.beginPath();
+          ctx.ellipse(
+            glider.x + glider.width / 2,
+            canvas.height - 10,
+            16,
+            4,
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawOverlay() {
+          ctx.save();
+
+          if (!started) {
+            ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#e5e7eb";
+            ctx.font = "bold 13px system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Tap, click or press space / ↑ to launch", canvas.width / 2, canvas.height / 2 - 10);
+
+            ctx.fillStyle = "#9ca3af";
+            ctx.font = "11px system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+            ctx.fillText("Glide between towers until your connection returns", canvas.width / 2, canvas.height / 2 + 10);
+          } else if (gameOver) {
+            ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#e5e7eb";
+            ctx.font = "bold 14px system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Signal tower collision", canvas.width / 2, canvas.height / 2 - 12);
+
+            ctx.fillStyle = "#9ca3af";
+            ctx.font = "11px system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+            ctx.fillText("Tap, click or press space to try again", canvas.width / 2, canvas.height / 2 + 8);
+          }
+
+          ctx.restore();
+        }
+
+        function loop(timestamp) {
+          const delta = timestamp - lastTime;
+          lastTime = timestamp;
+
+          update(delta);
+
+          drawBackground();
+          drawTowers();
+          drawGlider();
+          drawOverlay();
+
+          requestAnimationFrame(loop);
+        }
+
+        requestAnimationFrame((ts) => {
+          lastTime = ts;
+          resetGame();
+          loop(ts);
+        });
+
+        canvas.addEventListener("click", flap);
+        canvas.addEventListener("touchstart", function (e) {
+          e.preventDefault();
+          flap();
+        }, { passive: false });
+
+        window.addEventListener("keydown", (e) => {
+          if (e.code === "Space" || e.code === "ArrowUp") {
+            e.preventDefault();
+            flap();
+          }
+        });
+      })();
+
+      (function () {
+        const statusPill = document.getElementById("statusPill");
+        const onlineModal = document.getElementById("onlineModal");
+        const continueBtn = document.getElementById("continueBtn");
+        const goBtn = document.getElementById("goBtn");
+        const destInfo = document.getElementById("destInfo");
+
+        function setStatus(isOnline) {
+          if (!statusPill) return;
+          statusPill.classList.toggle("online", isOnline);
+          const text = statusPill.querySelector("span:last-child");
+          if (text) {
+            if (isOnline) {
+              text.innerHTML = "<strong>Online</strong> · connection available";
+            } else {
+              text.innerHTML = "<strong>Offline</strong> · waiting for signal";
+            }
+          }
+        }
+
+        setStatus(navigator.onLine);
+
+        window.addEventListener("online", () => {
+          setStatus(true);
+          showModal();
+        });
+
+        window.addEventListener("offline", () => {
+          setStatus(false);
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const dest = params.get("dest") || sessionStorage.getItem("offlineDest") || "";
+        if (dest) {
+          sessionStorage.setItem("offlineDest", dest);
+          destInfo.hidden = false;
+          destInfo.textContent = dest;
+        }
+
+        function showModal() {
+          onlineModal.classList.add("visible");
+        }
+
+        function hideModal() {
+          onlineModal.classList.remove("visible");
+        }
+
+        continueBtn.addEventListener("click", () => {
+          hideModal();
+        });
+
+        goBtn.addEventListener("click", () => {
+          const target =
+            sessionStorage.getItem("offlineDest") ||
+            params.get("dest") ||
+            "/";
+          try {
+            window.location.href = target;
+          } catch {
+            window.location.href = "/";
+          }
+        });
+
+        if (navigator.onLine && dest) {
+          setTimeout(showModal, 400);
+        }
+      })();
+    </script>
+  </body>
+  </html>
+
